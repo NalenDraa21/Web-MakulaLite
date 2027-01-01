@@ -1,0 +1,273 @@
+{
+  "version": 1,
+  "labels": [
+    "non_amd",
+    "early_amd",
+    "int_late_amd"
+  ],
+  "defaultKd": "k4",
+  "models": [
+    {
+      "id": "teacher",
+      "name": {
+        "id": "Teacher",
+        "en": "Teacher"
+      },
+      "role": "teacher",
+      "variant": "teacher",
+      "kd": false,
+      "file": null,
+      "precomputed": true,
+      "inputSize": 224,
+      "normalization": {
+        "mean": [
+          0.485,
+          0.456,
+          0.406
+        ],
+        "std": [
+          0.229,
+          0.224,
+          0.225
+        ]
+      },
+      "labels": [
+        "non_amd",
+        "early_amd",
+        "int_late_amd"
+      ],
+      "status": "dummy",
+      "version": "0.0.1",
+      "params": 304326000,
+      "sizeMB": null,
+      "quant": null,
+      "camSupported": false
+    },
+    {
+      "id": "student-baseline",
+      "fovCrop": true,
+      "name": {
+        "id": "Student tanpa KD",
+        "en": "Student without KD"
+      },
+      "role": "student",
+      "variant": "baseline",
+      "kd": false,
+      "file": "student-baseline.onnx",
+      "precomputed": false,
+      "inputSize": 224,
+      "normalization": {
+        "mean": [
+          0.485,
+          0.456,
+          0.406
+        ],
+        "std": [
+          0.229,
+          0.224,
+          0.225
+        ]
+      },
+      "labels": [
+        "non_amd",
+        "early_amd",
+        "int_late_amd"
+      ],
+      "status": "dummy",
+      "version": "0.0.1",
+      "params": 2540000,
+      "sizeMB": 2.7,
+      "quant": "int8",
+      "camSupported": false
+    },
+    {
+      "id": "student-baseline-r18",
+      "fovCrop": true,
+      "name": {
+        "id": "Student tanpa KD (ResNet18)",
+        "en": "Student without KD (ResNet18)"
+      },
+      "role": "student",
+      "variant": "baseline",
+      "kd": false,
+      "file": "student-baseline-r18.onnx",
+      "precomputed": false,
+      "inputSize": 224,
+      "normalization": {
+        "mean": [
+          0.485,
+          0.456,
+          0.406
+        ],
+        "std": [
+          0.229,
+          0.224,
+          0.225
+        ]
+      },
+      "labels": [
+        "non_amd",
+        "early_amd",
+        "int_late_amd"
+      ],
+      "status": "dummy",
+      "version": "0.0.1",
+      "params": 2540000,
+      "sizeMB": 2.7,
+      "quant": "int8",
+      "camSupported": false
+    },
+    {
+      "id": "k1",
+      "fovCrop": true,
+      "baseline": "student-baseline",
+      "name": {
+        "id": "Student dengan KD (K1)",
+        "en": "Student with KD (K1)"
+      },
+      "role": "student",
+      "variant": "k1",
+      "kd": true,
+      "file": "k1.onnx",
+      "precomputed": false,
+      "inputSize": 224,
+      "normalization": {
+        "mean": [
+          0.485,
+          0.456,
+          0.406
+        ],
+        "std": [
+          0.229,
+          0.224,
+          0.225
+        ]
+      },
+      "labels": [
+        "non_amd",
+        "early_amd",
+        "int_late_amd"
+      ],
+      "status": "dummy",
+      "version": "0.0.1",
+      "params": 2540000,
+      "sizeMB": 2.7,
+      "quant": "int8",
+      "camSupported": false
+    },
+    {
+      "id": "k2",
+      "fovCrop": true,
+      "baseline": "student-baseline-r18",
+      "name": {
+        "id": "Student dengan KD (K2)",
+        "en": "Student with KD (K2)"
+      },
+      "role": "student",
+      "variant": "k2",
+      "kd": true,
+      "file": "k2.onnx",
+      "precomputed": false,
+      "inputSize": 224,
+      "normalization": {
+        "mean": [
+          0.485,
+          0.456,
+          0.406
+        ],
+        "std": [
+          0.229,
+          0.224,
+          0.225
+        ]
+      },
+      "labels": [
+        "non_amd",
+        "early_amd",
+        "int_late_amd"
+      ],
+      "status": "dummy",
+      "version": "0.0.1",
+      "params": 2540000,
+      "sizeMB": 2.7,
+      "quant": "int8",
+      "camSupported": false
+    },
+    {
+      "id": "k3",
+      "fovCrop": true,
+      "baseline": "student-baseline",
+      "name": {
+        "id": "Student dengan KD (K3)",
+        "en": "Student with KD (K3)"
+      },
+      "role": "student",
+      "variant": "k3",
+      "kd": true,
+      "file": "k3.onnx",
+      "precomputed": false,
+      "inputSize": 224,
+      "normalization": {
+        "mean": [
+          0.485,
+          0.456,
+          0.406
+        ],
+        "std": [
+          0.229,
+          0.224,
+          0.225
+        ]
+      },
+      "labels": [
+        "non_amd",
+        "early_amd",
+        "int_late_amd"
+      ],
+      "status": "dummy",
+      "version": "0.0.1",
+      "params": 2540000,
+      "sizeMB": 2.7,
+      "quant": "int8",
+      "camSupported": false
+    },
+    {
+      "id": "k4",
+      "fovCrop": true,
+      "baseline": "student-baseline-r18",
+      "name": {
+        "id": "Student dengan KD (K4)",
+        "en": "Student with KD (K4)"
+      },
+      "role": "student",
+      "variant": "k4",
+      "kd": true,
+      "file": "k4.onnx",
+      "precomputed": false,
+      "inputSize": 224,
+      "normalization": {
+        "mean": [
+          0.485,
+          0.456,
+          0.406
+        ],
+        "std": [
+          0.229,
+          0.224,
+          0.225
+        ]
+      },
+      "labels": [
+        "non_amd",
+        "early_amd",
+        "int_late_amd"
+      ],
+      "status": "dummy",
+      "version": "0.0.1",
+      "params": 2540000,
+      "sizeMB": 2.7,
+      "quant": "int8",
+      "camSupported": false
+    }
+  ]
+}

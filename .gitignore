@@ -1,0 +1,7 @@
+# Gambar asli dataset untuk Versi B (lihat README). Jangan masuk repo publik.
+local-samples/
+samples-local/
+*.pyc
+__pycache__/
+node_modules/
+.DS_Store

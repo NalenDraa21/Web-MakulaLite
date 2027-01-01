@@ -1,0 +1,36 @@
+{
+  "lecturers": [
+    {
+      "id": "pembimbing-1",
+      "role": "pembimbing",
+      "name": "Windra Swastika, S.Kom., MT., Ph.D.",
+      "title": "",
+      "photo": "assets/photos/pembimbing-1.jpg",
+      "show": false
+    },
+    {
+      "id": "pembimbing-2",
+      "role": "pembimbing",
+      "name": "Dr. Kestrilia Rega Prillianti, S.Si., M.Si.",
+      "title": "",
+      "photo": "assets/photos/pembimbing-2.jpg",
+      "show": false
+    },
+    {
+      "id": "penguji-1",
+      "role": "penguji",
+      "name": "Hendry Setiawan, ST., M.Kom.",
+      "title": "",
+      "photo": "assets/photos/penguji-1.jpg",
+      "show": false
+    },
+    {
+      "id": "penguji-2",
+      "role": "penguji",
+      "name": "Nama dosen penguji 2",
+      "title": "",
+      "photo": null,
+      "show": false
+    }
+  ]
+}
