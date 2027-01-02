@@ -3,7 +3,7 @@ import { h } from "../lib/dom.js";
 import { t, getLang } from "../i18n.js";
 import { loadResults, loadLecturers, roleLabels } from "../lib/registry.js";
 import { CONFIG } from "../../config.js";
-import { dummyBadge } from "../ui/badge.js";
+import { stateBadge } from "../ui/badge.js";
 
 export default async function render(root) {
   const [data, lecturers] = await Promise.all([
@@ -345,7 +345,7 @@ export default async function render(root) {
         h("section", { class: "card reveal" },
           h("div", { class: "mcard__head" },
             h("h2", {}, t("about.cfg.title")),
-            data.meta.dummy ? dummyBadge() : null
+            stateBadge(data.expState)
           ),
           h("dl", { class: "defs" },
             data.experiment.flatMap((e) => [

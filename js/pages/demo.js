@@ -1,21 +1,18 @@
 /*
-  Halaman Demo.
-  Alur: pilih gambar, perkecil di browser, jalankan model satu per satu di Web Worker,
-  lalu tampilkan teacher (prahitung), student tanpa KD, dan student dengan KD berdampingan.
-  Pemilih model: Auto atau salah satu varian KD (K1 sampai K4).
-    Auto + autoStrategy "confidence": semua varian KD dijalankan, yang keyakinannya tertinggi ditampilkan.
-    Auto + autoStrategy "accuracy": hanya varian dengan akurasi tertinggi di results.json yang dijalankan.
+  Halaman Demo. Pilihan model:
+    auto     = student KD terbaik (F1 tertinggi), hanya menampilkan kelas
+    compare  = teacher terbaik, student KD terbaik, dan baseline terbaik beserta angkanya
+    id model = satu model beserta angkanya
 */
 import { h } from "../lib/dom.js";
 import { t, fmtNum } from "../i18n.js";
 import { CONFIG } from "../../config.js";
 import { perf } from "../perf.js";
-import { loadJSON } from "../lib/data.js";
-import { loadRegistry, loadSamples } from "../lib/registry.js";
+import { loadRegistry, loadSamples, loadResults, modelState } from "../lib/registry.js";
 import { loadForPreview, toTensor } from "../lib/image.js";
 import { createClient } from "../lib/inferClient.js";
 import { icon } from "../ui/icons.js";
-import { dummyBadge, precomputedBadge } from "../ui/badge.js";
+import { dummyBadge, emptyBadge, stateBadge } from "../ui/badge.js";
 import { getSession } from "../auth.js";
 import { logUsage } from "../stats.js";
 import { offlineCard } from "../ui/offlineCard.js";
@@ -32,15 +29,20 @@ export default async function render(root) {
     return;
   }
 
-  const [reg, sampleData] = await Promise.all([loadRegistry(), loadSamples()]);
+  const [reg, sampleData, resData] = await Promise.all([loadRegistry(), loadSamples(), loadResults()]);
   const byId = Object.fromEntries(reg.models.map((m) => [m.id, m]));
-  const teacher = reg.models.find((m) => m.role === "teacher");
-  const baseline = reg.models.find((m) => m.role === "student" && !m.kd);
-  const kdModels = reg.models.filter((m) => m.role === "student" && m.kd && m.enabled !== false);
+  const models = reg.models.filter((m) => m.enabled !== false);
+  const metricOf = Object.fromEntries((resData.metrics || []).map((r) => [r.model, r]));
+  const score = (m) => (modelState(m) === "empty" ? -2 : metricOf[m.id]?.f1?.mean ?? -1);
+  const top = (list) => [...list].sort((a, b) => score(b) - score(a))[0];
+  const best = {
+    teacher: top(models.filter((m) => m.role === "teacher")),
+    kd: top(models.filter((m) => m.role === "student" && m.kd)),
+    base: top(models.filter((m) => m.role === "student" && !m.kd)),
+  };
   const ortBase = new URL("libs/ort/", location.href).href;
 
-  const wanted = CONFIG.defaultModel === "auto" ? "auto" : (kdModels.find((m) => m.id === CONFIG.defaultModel) || {}).id;
-  let choice = kdModels.length ? wanted || "auto" : null;
+  let choice = byId[CONFIG.defaultModel] ? CONFIG.defaultModel : "auto";
   let cur = null;          // gambar aktif: {canvas, url, width, height, sample}
   let busy = false;
   const client = createClient();
@@ -61,26 +63,17 @@ export default async function render(root) {
   const camBtn = matchMedia("(pointer: coarse)").matches
     ? h("label", { class: "btn btn--outline", style: "margin-top:12px;width:100%" }, icon("camera"), t("demo.btn.camera"), camInput) : null;
 
-  const thumbs = h("ul", { class: "thumbs" }, sampleData.samples.map((s, i) => h("li", {},
+  const samplesDummy = sampleData.samples.some((x) => /samples\/s[123]\.svg$/.test(x.image));
+  const thumbs = sampleData.samples.length ? h("ul", { class: "thumbs" }, sampleData.samples.map((s, i) => h("li", {},
     h("button", { class: "thumb", type: "button", onclick: () => pickSample(s) },
-      h("img", { src: s.image, alt: "", width: 96, height: 96, loading: "lazy" }), t("demo.sample.n", { n: i + 1 })))));
+      h("img", { src: s.image, alt: "", width: 96, height: 96, loading: "lazy" }), t("demo.sample.n", { n: i + 1 })))))
+    : h("p", {}, emptyBadge());
 
-  /* Pemilih model: Auto atau K1 sampai K4 */
-  const hint = h("p", { class: "seg__hint" });
-  const updateHint = () => {
-    if (!choice) { hint.textContent = t("demo.disabled"); return; }
-    hint.textContent = choice === "auto"
-      ? t(CONFIG.autoStrategy === "accuracy" ? "demo.model.auto.accuracy" : "demo.model.auto.confidence")
-      : t("demo.model.pick", { name: mname(byId[choice]) });
-  };
-  const options = kdModels.length ? [{ id: "auto", label: t("demo.model.auto") }, ...kdModels.map((m) => ({ id: m.id, label: m.variant.toUpperCase(), title: mname(m) }))] : [];
-  const picker = h("fieldset", { class: "seg" },
-    h("legend", {}, t("demo.model.label")),
-    h("div", { class: "seg__row" }, options.map((o) => h("label", { class: "seg__opt", title: o.title || null },
-      h("input", { type: "radio", name: "mdl", value: o.id, checked: o.id === choice, onchange: () => { choice = o.id; updateHint(); resetResults(); } }),
-      h("span", {}, o.label)))),
-    hint);
-  updateHint();
+  /* Pemilih model */
+  const select = h("select", { id: "mdl", onchange: () => { choice = select.value; resetResults(); } },
+    [["auto", t("demo.mode.auto")], ["compare", t("demo.mode.compare")], ...models.map((m) => [m.id, mname(m)])]
+      .map(([value, label]) => h("option", { value, selected: value === choice }, label)));
+  const picker = h("div", { class: "field" }, h("label", { for: "mdl" }, t("demo.model.label")), select);
 
   const runBtn = h("button", { class: "btn btn--primary btn--lg", type: "button", style: "width:100%;margin-top:16px", disabled: true, onclick: run }, t("demo.run"));
 
@@ -90,76 +83,65 @@ export default async function render(root) {
 
   const input = h("section", { class: "card panel reveal" },
     h("h2", {}, t("demo.input.title")), drop, camBtn,
-    h("p", { class: "muted", style: "margin:16px 0 0" }, t("demo.samples")), thumbs,
+    h("p", { class: "muted", style: "margin:16px 0 0" }, t("demo.samples"), " ", samplesDummy ? dummyBadge() : null), thumbs,
     picker, runBtn, status, prog, stage);
 
   /* ---------- Panel hasil ---------- */
-  const slots = [
-    { key: "teacher", model: teacher, role: t("demo.role.teacher"), el: h("article", { class: "card mcard" }) },
-    { key: "base", model: baseline, role: t("demo.role.student0"), el: h("article", { class: "card mcard" }) },
-    { key: "kd", model: null, role: t("demo.role.student1"), el: h("article", { class: "card mcard" }) },
-  ];
-  const modelsBox = h("div", { class: "models" }, slots.map((s) => s.el));
+  const modelsBox = h("div", { class: "models" });
   const camToggle = h("button", { class: "btn btn--outline", type: "button", "aria-pressed": "true", onclick: () => {
     const on = stage.classList.toggle("show-cam");
     camToggle.setAttribute("aria-pressed", String(on));
   } }, t("demo.cam.toggle"));
   const camNote = h("p", {}, "");
   const camBar = h("div", { class: "cam-bar", hidden: true }, camToggle, camNote);
-  const autoBox = h("details", { class: "autobox card", open: true, hidden: true });
   const userBox = h("article", { class: "card ucard", hidden: true });
 
   const results = h("section", { class: "panel reveal" },
-    h("h2", {}, t("demo.result.title")), userBox, modelsBox, autoBox, camBar);
+    h("h2", {}, t("demo.result.title")), userBox, modelsBox, camBar);
+
+  /* Kartu yang ditampilkan menurut pilihan. */
+  function plan() {
+    if (choice === "auto") return [{ model: best.kd }];
+    if (choice === "compare") return [["teacher", best.teacher], ["kd", best.kd], ["base", best.base]]
+      .filter(([, m]) => m).map(([k, model]) => ({ model, role: t("demo.best." + k) }));
+    return [{ model: byId[choice], role: mname(byId[choice]) }];
+  }
+  const newCard = (slot) => { slot.el = h("article", { class: "card mcard" }); return slot; };
+  const headOf = (slot, ...extra) => h("div", { class: "mcard__head" }, h("span", { class: "mcard__role" }, slot.role), ...extra);
 
   function resetResults() {
-    slots[1].model = (choice && choice !== "auto" && byId[byId[choice].baseline]) || baseline;
-    slots[2].model = choice && choice !== "auto" ? byId[choice] : null;
-    slots[2].role = t(choice === "auto" ? "demo.role.auto" : "demo.role.student1");
-    slots.forEach((s) => s.el.replaceChildren(
-      h("div", { class: "mcard__head" }, h("span", { class: "mcard__role" }, s.role)),
-      h("p", { class: "empty" }, t("demo.result.empty"))));
-    camHolder.replaceChildren();
-    camBar.hidden = true;
-    autoBox.hidden = true;
     const simple = choice === "auto";
     modelsBox.hidden = simple;
     userBox.hidden = !simple;
+    camBar.hidden = true;
+    camHolder.replaceChildren();
     userBox.replaceChildren(h("p", { class: "empty" }, t("demo.result.empty")));
+    modelsBox.replaceChildren(...(simple ? [] : plan().map(newCard).map((slot) => {
+      slot.el.append(headOf(slot), h("p", { class: "empty" }, t("demo.result.empty")));
+      return slot.el;
+    })));
   }
 
-  /* Tampilan untuk pengguna biasa (mode Auto): hanya hasil dan artinya. */
+  /* Mode default: hanya kelas hasil. */
   function fillUser(res, m) {
-    const bi = argmax(res.probs), key = m.labels[bi], [ic, tone] = CLASS_STYLE[key];
+    const key = m.labels[argmax(res.probs)], [ic, tone] = CLASS_STYLE[key];
     userBox.replaceChildren(
       h("div", { class: `pred pred--${tone} pred--big` }, icon(ic),
-        h("div", {}, h("small", {}, t("demo.user.result")), h("strong", {}, t("class." + key)),
-          h("small", {}, t("demo.conf") + " " + pct(res.probs[bi])))),
-      h("p", { style: "margin:14px 0 0" }, t("class.desc." + key)),
-      h("p", { class: "muted", style: "margin:8px 0 0" }, t("demo.user.advice")),
-      ...(m.status === "dummy" && CONFIG.showDummyBadge ? [h("p", {}, dummyBadge())] : []));
+        h("div", {}, h("small", {}, t("demo.user.result")), h("strong", {}, t("class." + key)))),
+      h("p", { class: "muted", style: "margin:12px 0 0" }, t("demo.user.advice")),
+      ...(modelState(m) === "dummy" && CONFIG.showDummyBadge ? [h("p", {}, dummyBadge())] : []));
   }
 
-  function fillDisabled(slot) {
-    slot.el.replaceChildren(
-      h("div", { class: "mcard__head" }, h("span", { class: "mcard__role" }, slot.role)),
-      h("p", { class: "muted" }, t("demo.disabled")));
-  }
-
-  function fillCard(slot, res, { precomputed = false, best = false } = {}) {
-    const m = slot.model;
-    const bi = argmax(res.probs);
-    const key = m.labels[bi], [ic, tone] = CLASS_STYLE[key];
-    const meta = [];
-    if (res.ms != null) meta.push(h("dt", {}, t("demo.time")), h("dd", {}, t("demo.ms", { n: fmtNum(res.ms, 0) })));
-    meta.push(h("dt", {}, t("demo.params")), h("dd", {}, formatParams(m.params)));
-    if (m.sizeMB != null) meta.push(h("dt", {}, t("demo.size")), h("dd", {}, fmtNum(m.sizeMB, 1) + " MB"));
+  function fillCard(slot, res) {
+    const m = slot.model, r = metricOf[m.id];
+    const bi = argmax(res.probs), key = m.labels[bi], [ic, tone] = CLASS_STYLE[key];
+    const rows = [[t("demo.time"), t("demo.ms", { n: fmtNum(res.ms, 0) })], [t("demo.params"), formatParams(m.params)]];
+    if (m.sizeMB != null) rows.push([t("demo.size"), fmtNum(m.sizeMB, 1) + " MB"]);
+    ["accuracy", "f1", "auc"].forEach((k) => { if (r?.[k]) rows.push([t("metric." + k), pct(r[k].mean)]); });
 
     slot.el.classList.remove("in");
     slot.el.replaceChildren(
-      h("div", { class: "mcard__head" }, h("span", { class: "mcard__role" }, slot.role),
-        best ? h("span", { class: "badge badge--solid" }, t("demo.best")) : null,
-        precomputed ? precomputedBadge() : null, m.status === "dummy" ? dummyBadge() : null),
+      headOf(slot, stateBadge(modelState(m))),
       ...(mname(m) !== slot.role ? [h("h3", {}, mname(m))] : []),
       h("div", { class: `pred pred--${tone}` }, icon(ic),
         h("div", {}, h("small", {}, t("demo.pred")), h("strong", {}, t("class." + key)),
@@ -168,26 +150,8 @@ export default async function render(root) {
         h("span", { class: "bar__name" }, t("class." + k)),
         h("div", { class: "bar__track" }, h("div", { class: "bar__fill", style: `--v:${res.probs[i].toFixed(3)}` })),
         h("span", { class: "bar__val" }, pct(res.probs[i]))))),
-      h("dl", { class: "meta" }, meta));
+      h("dl", { class: "meta" }, rows.flatMap(([a, b]) => [h("dt", {}, a), h("dd", {}, b)])));
     requestAnimationFrame(() => requestAnimationFrame(() => slot.el.classList.add("in")));
-  }
-
-  /* Tabel semua varian KD yang dijalankan pada mode Auto. */
-  function renderAuto(runs, best) {
-    const rows = [...runs].sort((a, b) => Math.max(...b.res.probs) - Math.max(...a.res.probs));
-    autoBox.replaceChildren(
-      h("summary", {}, t("demo.auto.title")),
-      h("div", { class: "table-wrap" }, h("table", { class: "dt" },
-        h("thead", {}, h("tr", {}, [t("results.col.model"), t("demo.pred"), t("demo.conf"), t("demo.time")].map((x) => h("th", { scope: "col" }, x)))),
-        h("tbody", {}, rows.map((r) => {
-          const key = r.model.labels[argmax(r.res.probs)];
-          return h("tr", { class: r === best ? "is-best" : null },
-            h("th", { scope: "row" }, mname(r.model), r === best ? h("span", { class: "badge badge--solid", style: "margin-left:8px" }, t("demo.best")) : null),
-            h("td", { "data-label": t("demo.pred") }, t("class." + key)),
-            h("td", { "data-label": t("demo.conf") }, pct(Math.max(...r.res.probs))),
-            h("td", { "data-label": t("demo.time") }, t("demo.ms", { n: fmtNum(r.res.ms, 0) })));
-        })))));
-    autoBox.hidden = false;
   }
 
   /* ---------- Memilih gambar ---------- */
@@ -235,20 +199,9 @@ export default async function render(root) {
     camHolder.replaceChildren(c);
   }
 
-  /* Varian KD yang akan dijalankan menurut pilihan. */
-  async function candidates() {
-    if (!kdModels.length) return [];
-    if (choice !== "auto") return [byId[choice]];
-    if (CONFIG.autoStrategy !== "accuracy") return kdModels;
-    const res = await loadJSON("data/results.json");
-    const acc = Object.fromEntries(res.metrics.map((r) => [r.model, r.accuracy.mean]));
-    return [[...kdModels].sort((a, b) => (acc[b.id] ?? 0) - (acc[a.id] ?? 0))[0]];
-  }
-
   /* ---------- Menjalankan analisis ---------- */
   function setBusy(on) {
-    busy = on; runBtn.disabled = on;
-    picker.querySelectorAll("input").forEach((i) => { i.disabled = on; });
+    busy = on; runBtn.disabled = on; select.disabled = on;
   }
 
   async function run() {
@@ -257,75 +210,48 @@ export default async function render(root) {
     stage.classList.add("is-scanning");
     resetResults();
     const t0 = performance.now();
-    const runs = [];
     const simple = choice === "auto";
-    let baseCam = null, best = null;
+    const slots = plan();
+    if (!simple) {
+      slots.forEach(newCard);
+      modelsBox.replaceChildren(...slots.map((x) => x.el));
+    }
+    let cam = null;
     try {
-      // Teacher: hanya hasil prahitung untuk gambar contoh.
-      const pre = cur.sample && cur.sample.teacher;
-      if (simple) { /* mode Auto: teacher tidak ditampilkan */ }
-      else if (teacher.enabled === false) fillDisabled(slots[0]);
-      else if (pre) fillCard(slots[0], { probs: pre.probs, ms: pre.ms ?? null }, { precomputed: true });
-      else slots[0].el.replaceChildren(
-        h("div", { class: "mcard__head" }, h("span", { class: "mcard__role" }, slots[0].role)),
-        h("p", { class: "muted" }, t("demo.teacher.na")));
-
-      const jobs = [];
-      if (simple) { /* mode Auto: student tanpa KD tidak dijalankan */ }
-      else if (slots[1].model && slots[1].model.enabled !== false) jobs.push({ slot: slots[1], model: slots[1].model, kd: false }); else fillDisabled(slots[1]);
-      const cands = await candidates();
-      cands.forEach((m) => jobs.push({ slot: slots[2], model: m, kd: true }));
-      if (!cands.length && simple) userBox.replaceChildren(h("p", { class: "muted" }, t("demo.disabled")));
-      else if (!cands.length) fillDisabled(slots[2]);
-      const auto = choice === "auto" && cands.length > 1;
-
-      const eta = Math.max(1, Math.round(jobs.reduce((a, j) => a + 1 + (j.model.sizeMB || 5) / 15, 0)));
-      prog.hidden = false; prog.max = Math.max(1, jobs.length); prog.value = 0;
-      setStatus(t("demo.status.eta", { s: eta }));
-
-      for (let i = 0; i < jobs.length; i++) {
-        const { slot, model: m, kd } = jobs[i];
-        const real = m.status === "active" && m.file;
-        const step = t("demo.step", { i: i + 1, n: jobs.length });
+      prog.hidden = false; prog.max = Math.max(1, slots.length); prog.value = 0;
+      for (let i = 0; i < slots.length; i++) {
+        const slot = slots[i], m = slot.model;
+        if (!m || modelState(m) === "empty") {
+          if (simple) userBox.replaceChildren(h("p", {}, emptyBadge()));
+          else slot.el.replaceChildren(headOf(slot), h("p", {}, emptyBadge()));
+          continue;
+        }
+        const real = modelState(m) === "final";
+        const step = t("demo.step", { i: i + 1, n: slots.length });
         setStatus(simple ? t("demo.status.simple") : `${step} ${t("demo.status.loading", { name: mname(m) })}`);
         await client.load({ id: m.id, url: real ? new URL(`models/${m.file}?v=${encodeURIComponent(m.version || 1)}`, location.href).href : null, ortBase, threads: perf.threads });
         setStatus(simple ? t("demo.status.simple") : `${step} ${t("demo.status.running", { name: mname(m) })}`);
         const res = await client.run(toTensor(cur.canvas, m), m.inputSize);
         await client.release(); // satu model di memori pada satu waktu
-
-        if (m.status === "active" || CONFIG.logDummyUsage) logUsage({ model: m.id, cls: m.labels[argmax(res.probs)], ms: res.ms });
-
-        if (!kd) { fillCard(slot, res); baseCam = res.cam || baseCam; }
-        else {
-          runs.push({ model: m, res });
-          best = runs.reduce((a, b) => (Math.max(...b.res.probs) > Math.max(...a.res.probs) ? b : a));
-          slot.model = best.model;
-          if (!simple) {
-            fillCard(slot, best.res, { best: auto });
-            if (auto) renderAuto(runs, best);
-          }
-        }
+        if (real || CONFIG.logDummyUsage) logUsage({ model: m.id, cls: m.labels[argmax(res.probs)], ms: res.ms });
+        if (simple) fillUser(res, m);
+        else fillCard(slot, res);
+        cam = res.cam || cam;
         prog.value = i + 1;
       }
 
-      if (simple && best) fillUser(best.res, best.model);
-
-      // Grad-CAM: prahitung untuk gambar contoh, dari model untuk gambar unggahan.
-      const camRes = (best && best.res.cam) || baseCam;
       camHolder.replaceChildren();
-      if (simple) { camBar.hidden = true; }
-      else if (cur.sample && cur.sample.cam) {
+      camBar.hidden = simple;
+      if (!simple && cur.sample && cur.sample.cam) {
         camHolder.append(h("img", { src: cur.sample.cam, alt: "" }));
         camNote.textContent = t("demo.cam.hint"); camToggle.hidden = false;
-      } else if (camRes) {
-        drawCam(camRes);
+      } else if (!simple && cam) {
+        drawCam(cam);
         camNote.textContent = t("demo.cam.hint"); camToggle.hidden = false;
       } else {
         camNote.textContent = t("demo.cam.na"); camToggle.hidden = true;
       }
-      camBar.hidden = simple;
       setStatus(t("demo.status.done", { s: fmtNum((performance.now() - t0) / 1000, 1) }));
-      // Di layar sempit hasil berada di bawah gambar, jadi geser ke sana.
       if (results.getBoundingClientRect().top > window.innerHeight * 0.6) {
         results.scrollIntoView({ behavior: perf.reduced ? "auto" : "smooth", block: "start" });
       }

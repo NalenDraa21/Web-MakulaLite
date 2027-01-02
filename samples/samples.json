@@ -1,47 +1,4 @@
 {
-  "dummy": true,
-  "samples": [
-    {
-      "id": "s1",
-      "image": "samples/s1.svg",
-      "cam": "samples/s1_cam.svg",
-      "truth": "non_amd",
-      "teacher": {
-        "probs": [
-          0.91,
-          0.07,
-          0.02
-        ],
-        "ms": null
-      }
-    },
-    {
-      "id": "s2",
-      "image": "samples/s2.svg",
-      "cam": "samples/s2_cam.svg",
-      "truth": "early_amd",
-      "teacher": {
-        "probs": [
-          0.12,
-          0.78,
-          0.1
-        ],
-        "ms": null
-      }
-    },
-    {
-      "id": "s3",
-      "image": "samples/s3.svg",
-      "cam": "samples/s3_cam.svg",
-      "truth": "int_late_amd",
-      "teacher": {
-        "probs": [
-          0.03,
-          0.15,
-          0.82
-        ],
-        "ms": null
-      }
-    }
-  ]
+ "dummy": false,
+ "samples": []
 }

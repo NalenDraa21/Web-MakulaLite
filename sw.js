@@ -5,7 +5,7 @@
   - Naikkan VERSION setiap kali berkas inti berubah. Cache lama dihapus otomatis saat aktif.
   - Permintaan ke domain lain (Supabase) tidak disentuh sama sekali.
 */
-const VERSION = "v12";
+const VERSION = "v15";
 const SHELL = `ta-shell-${VERSION}`;
 const SCOPE = self.registration.scope;
 
@@ -19,7 +19,7 @@ const PRECACHE = [
   "js/pages/login.js", "js/pages/register.js", "js/pages/profile.js", "js/pages/admin.js",
   "js/workers/infer.worker.js",
   "i18n/id.json", "i18n/en.json",
-  "data/results.json", "models/registry.json", "samples/samples.json",
+  "data/results.json", "data/dummy/results.json", "models/registry.json", "samples/samples.json",
   "samples/s1.svg", "samples/s2.svg", "samples/s3.svg", "samples/s1_cam.svg", "samples/s2_cam.svg", "samples/s3_cam.svg",
   "assets/logo-umc.png", "assets/logo-makulalite-light.png", "assets/logo-makulalite-dark.png", "assets/favicon-32.png", "assets/icon-192.png", "assets/photos/penulis.jpg", "assets/photos/dosen-placeholder.svg", "data/lecturers.json",
   "libs/ort/ort.wasm.min.js",

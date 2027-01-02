@@ -146,7 +146,7 @@
   "about.refs.note": "This list is a placeholder. Replace it with the thesis references in data/results.json.",
   "cfg.seeds": "Seeds",
   "cfg.epochs": "Epochs",
-  "cfg.split": "Data split (train, validation, test)",
+  "cfg.split": "Data split",
   "cfg.optimizer": "Optimizer",
   "cfg.lr": "Learning rate",
   "cfg.batch": "Batch size",
@@ -316,7 +316,7 @@
   "auth.login.sub": "Log in with the email and password you registered.",
   "auth.register.sub": "Fill in the short form below. Only your name, email, and login time are stored.",
   "auth.preview": "Layout preview: accounts are not enabled on this site yet, so the form cannot be submitted.",
-  "demo.model.label": "Student model with KD",
+  "demo.model.label": "Choose a model",
   "demo.model.auto": "Auto",
   "demo.model.auto.confidence": "Auto runs every KD variant and shows one result, the one with the highest confidence. Pick K1 to K4 for the full comparison with the teacher and the student without KD.",
   "demo.model.auto.accuracy": "Auto uses the KD variant with the highest test accuracy and shows one result. Pick K1 to K4 for the full comparison.",
@@ -460,5 +460,11 @@
   "admin.stats.dummy.clear": "Delete sample data",
   "admin.stats.dummy.clear.yes": "Yes, delete sample data",
   "admin.stats.dummy.added": "{n} sample rows added.",
-  "admin.stats.dummy.cleared": "{n} sample rows deleted."
+  "admin.stats.dummy.cleared": "{n} sample rows deleted.",
+  "badge.empty": "No data yet",
+  "demo.mode.auto": "Default (result only)",
+  "demo.mode.compare": "Compare the best",
+  "demo.best.teacher": "Best teacher",
+  "demo.best.kd": "Best KD student",
+  "demo.best.base": "Best baseline"
 }

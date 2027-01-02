@@ -22,7 +22,7 @@ export const CONFIG = {
 
   // Tampilkan kolom dan pilihan metrik Dice. Dice biasanya metrik segmentasi,
   // jadi matikan jika TA tidak menghitungnya.
-  showDice: true,
+  showDice: false,
 
   // Daftarkan service worker (PWA dan mode offline). Matikan saat mengembangkan supaya cache tidak membingungkan.
   enableServiceWorker: true,

@@ -146,7 +146,7 @@
   "about.refs.note": "Daftar ini masih contoh. Ganti dengan daftar pustaka TA lewat data/results.json.",
   "cfg.seeds": "Seed",
   "cfg.epochs": "Epoch",
-  "cfg.split": "Pembagian data (latih, validasi, uji)",
+  "cfg.split": "Pembagian data",
   "cfg.optimizer": "Optimizer",
   "cfg.lr": "Learning rate",
   "cfg.batch": "Batch size",
@@ -316,7 +316,7 @@
   "auth.login.sub": "Masuk dengan email dan kata sandi yang terdaftar.",
   "auth.register.sub": "Isi data singkat di bawah. Data yang disimpan hanya nama, email, dan waktu login.",
   "auth.preview": "Pratinjau tampilan: akun belum diaktifkan di situs ini, jadi formulir belum bisa dikirim.",
-  "demo.model.label": "Model student dengan KD",
+  "demo.model.label": "Pilih model",
   "demo.model.auto": "Auto",
   "demo.model.auto.confidence": "Auto menjalankan semua varian KD dan menampilkan satu hasil dengan keyakinan tertinggi. Pilih K1 sampai K4 untuk melihat perbandingan lengkap dengan teacher dan student tanpa KD.",
   "demo.model.auto.accuracy": "Auto memakai varian KD dengan akurasi tertinggi pada data uji dan menampilkan satu hasil. Pilih K1 sampai K4 untuk melihat perbandingan lengkap.",
@@ -460,5 +460,11 @@
   "admin.stats.dummy.clear": "Hapus data contoh",
   "admin.stats.dummy.clear.yes": "Ya, hapus data contoh",
   "admin.stats.dummy.added": "{n} baris data contoh ditambahkan.",
-  "admin.stats.dummy.cleared": "{n} baris data contoh dihapus."
+  "admin.stats.dummy.cleared": "{n} baris data contoh dihapus.",
+  "badge.empty": "Data belum diisi",
+  "demo.mode.auto": "Default (hasil saja)",
+  "demo.mode.compare": "Pembanding (terbaik vs terbaik)",
+  "demo.best.teacher": "Teacher terbaik",
+  "demo.best.kd": "Student KD terbaik",
+  "demo.best.base": "Baseline terbaik"
 }

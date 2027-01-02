@@ -7,3 +7,7 @@ export const dummyBadge = () => (CONFIG.showDummyBadge ? h("span", { class: "bad
 
 /* Penanda hasil yang dihitung lebih dulu, bukan dijalankan di browser. */
 export const precomputedBadge = () => h("span", { class: "badge badge--solid" }, t("badge.precomputed"));
+
+/* Data belum diisi, baik contoh maupun final. */
+export const emptyBadge = () => h("span", { class: "badge" }, t("badge.empty"));
+export const stateBadge = (state) => (state === "dummy" ? dummyBadge() : state === "empty" ? emptyBadge() : null);

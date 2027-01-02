@@ -27,46 +27,71 @@ export function barChart(items, { yLabel = "" } = {}) {
   return svg;
 }
 
-let clipSeq = 0;
 const STYLES = [
   { dash: "", color: "var(--accent)" },
   { dash: "7 4", color: "var(--text)" },
   { dash: "2 4", color: "var(--focus)" },
 ];
 
-/* Kurva ROC. curves: [{label, points:[[fpr,tpr],...]}]. Garis dibedakan lewat pola, bukan hanya warna. */
+/* Kurva ROC. curves: [{label, points:[[fpr,tpr],...]}].
+   Satu kelas per tampilan supaya titik dan angkanya tidak bertumpuk. "Semua" untuk membandingkan. */
 export function rocChart(curves, { xLabel, yLabel, diagLabel }) {
-  const W = 300, H = 280, L = 40, R = 10, T = 10, B = 40;
+  const W = 500, H = 450, L = 52, R = 18, T = 14, B = 52;
   const pw = W - L - R, ph = H - T - B;
   const X = (v) => L + pw * v, Y = (v) => T + ph * (1 - v);
-  const id = "rocclip" + ++clipSeq;
-  const svg = s("svg", { viewBox: `0 0 ${W} ${H}`, role: "img", "aria-label": "ROC" });
-  svg.append(s("defs", {}, s("clipPath", { id }, s("rect", { class: "roc-clip", x: L, y: 0, width: pw, height: H }))));
-  [0, 0.5, 1].forEach((v) => {
-    svg.append(s("line", { class: "grid", x1: L, x2: W - R, y1: Y(v), y2: Y(v) }));
-    svg.append(s("line", { class: "grid", x1: X(v), x2: X(v), y1: T, y2: T + ph }));
-    svg.append(s("text", { x: L - 6, y: Y(v) + 4, "text-anchor": "end" }, fmtNum(v, 1)));
-    svg.append(s("text", { x: X(v), y: T + ph + 16, "text-anchor": "middle" }, fmtNum(v, 1)));
-  });
-  svg.append(s("line", { x1: X(0), y1: Y(0), x2: X(1), y2: Y(1), stroke: "var(--muted)", "stroke-width": 1, "stroke-dasharray": "3 3" }));
-  svg.append(s("text", { x: L + pw / 2, y: H - 6, "text-anchor": "middle" }, xLabel));
-  svg.append(s("text", { x: 12, y: T + ph / 2, "text-anchor": "middle", transform: `rotate(-90 12 ${T + ph / 2})` }, yLabel));
-  const g = s("g", { "clip-path": `url(#${id})` });
-  curves.forEach((c, i) => {
-    const d = c.points.map((p, k) => `${k ? "L" : "M"}${X(p[0]).toFixed(1)} ${Y(p[1]).toFixed(1)}`).join(" ");
-    const st = STYLES[i % STYLES.length];
-    g.append(s("path", { d, fill: "none", stroke: st.color, "stroke-width": 2.5, "stroke-dasharray": st.dash, "stroke-linecap": "round" }));
-  });
-  svg.append(g);
+  const MARKS = [0.1, 0.3, 0.5, 0.7, 0.9];
+  const HALO = "paint-order:stroke;stroke:var(--surface);stroke-width:4px;stroke-linejoin:round";
+  const all = document.documentElement.lang === "en" ? "All" : "Semua";
+  const chartBox = h("div");
+  const buttons = h("div", { class: "tabs", role: "group", "aria-label": "ROC" });
 
-  const legend = h("ul", { class: "legend" }, curves.map((c, i) => {
-    const st = STYLES[i % STYLES.length];
-    return h("li", {}, s("svg", { viewBox: "0 0 34 10", "aria-hidden": "true" },
-      s("line", { x1: 2, x2: 32, y1: 5, y2: 5, stroke: st.color, "stroke-width": 2.5, "stroke-dasharray": st.dash, "stroke-linecap": "round" })), c.label);
-  }));
-  legend.append(h("li", {}, s("svg", { viewBox: "0 0 34 10", "aria-hidden": "true" },
-    s("line", { x1: 2, x2: 32, y1: 5, y2: 5, stroke: "var(--muted)", "stroke-width": 1, "stroke-dasharray": "3 3" })), diagLabel));
-  return h("div", {}, svg, legend);
+  function draw(sel) {
+    [...buttons.children].forEach((btn, i) => btn.setAttribute("aria-pressed", String(i === sel)));
+    const single = sel < curves.length;
+    const svg = s("svg", { viewBox: `0 0 ${W} ${H}`, role: "img", "aria-label": "ROC" });
+    const grid = single ? [0, ...MARKS, 1] : [0, 0.2, 0.4, 0.6, 0.8, 1];
+    grid.forEach((v) => {
+      svg.append(s("line", { class: "grid", x1: X(v), x2: X(v), y1: T, y2: T + ph }));
+      svg.append(s("text", { x: X(v), y: T + ph + 18, "text-anchor": "middle" }, fmtNum(v, 1)));
+    });
+    [0, 0.2, 0.4, 0.6, 0.8, 1].forEach((v) => {
+      svg.append(s("line", { class: "grid", x1: L, x2: W - R, y1: Y(v), y2: Y(v) }));
+      svg.append(s("text", { x: L - 8, y: Y(v) + 4, "text-anchor": "end" }, fmtNum(v, 1)));
+    });
+    svg.append(s("line", { x1: X(0), y1: Y(0), x2: X(1), y2: Y(1), stroke: "var(--muted)", "stroke-width": 1, "stroke-dasharray": "3 4" }));
+    svg.append(s("text", { x: L + pw / 2, y: H - 8, "text-anchor": "middle" }, xLabel));
+    svg.append(s("text", { x: 13, y: T + ph / 2, "text-anchor": "middle", transform: `rotate(-90 13 ${T + ph / 2})` }, yLabel));
+
+    curves.forEach((c, i) => {
+      if (single && i !== sel) return;
+      const st = STYLES[i % STYLES.length];
+      const d = c.points.map((p, k) => `${k ? "L" : "M"}${X(p[0]).toFixed(1)} ${Y(p[1]).toFixed(1)}`).join(" ");
+      svg.append(s("path", { d, fill: "none", stroke: st.color, "stroke-width": 2.5, "stroke-dasharray": single ? "" : st.dash, "stroke-linecap": "round" }));
+      if (!single) return;
+      MARKS.forEach((x) => {
+        const y = c.points.filter((p) => p[0] <= x + 1e-9).pop()[1];
+        const above = y < 0.15; // dekat sumbu X, label dipindah ke atas
+        const tx = X(x) + (above ? -7 : 7), ty = Y(y) + (above ? -22 : 17);
+        const anchor = above ? "end" : "start";
+        svg.append(s("circle", { cx: X(x), cy: Y(y), r: 5, fill: st.color }, s("title", {}, `x ${fmtNum(x, 2)}, y ${fmtNum(y, 2)}`)));
+        svg.append(s("text", { x: tx, y: ty, "text-anchor": anchor, style: HALO }, `x ${fmtNum(x, 1)}`));
+        svg.append(s("text", { x: tx, y: ty + 14, "text-anchor": anchor, style: HALO + ";font-weight:700" }, `y ${fmtNum(y, 2)}`));
+      });
+    });
+
+    const shown = curves.map((c, i) => ({ c, st: STYLES[i % STYLES.length], i })).filter((o) => !single || o.i === sel);
+    const line = (color, width, dash) => s("svg", { viewBox: "0 0 34 10", "aria-hidden": "true" },
+      s("line", { x1: 2, x2: 32, y1: 5, y2: 5, stroke: color, "stroke-width": width, "stroke-dasharray": dash, "stroke-linecap": "round" }));
+    const legend = h("ul", { class: "legend" },
+      shown.map((o) => h("li", {}, line(o.st.color, 2.5, single ? "" : o.st.dash), o.c.label)));
+    legend.append(h("li", {}, line("var(--muted)", 1, "3 3"), diagLabel));
+    chartBox.replaceChildren(svg, legend);
+  }
+
+  [...curves.map((c) => c.label), all].forEach((label, i) =>
+    buttons.append(h("button", { class: "btn btn--outline", type: "button", onclick: () => draw(i) }, label)));
+  draw(0);
+  return h("div", {}, buttons, chartBox);
 }
 
 function niceMax(v) {

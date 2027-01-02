@@ -102,12 +102,33 @@ export async function loadLecturers({ overrides = true } = {}) {
   return list.map((l, i) => ({ ...l, label: labels[i], photo: LECTURER_PHOTO_RE.test(l.photo || "") ? l.photo : null }));
 }
 
+/*
+  Status data ditentukan dari isinya, jadi edit manual maupun otomatis langsung terbaca:
+    "dummy" = masih sama dengan data contoh asli (data/dummy/results.json)
+    "empty" = belum diisi
+    "final" = sudah diganti
+*/
+const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
+const blank = (v) => v == null || v === "" || (typeof v === "object" && !Object.keys(v).length);
+export const modelState = (m) => (m.status === "dummy" ? "dummy" : m.file ? "final" : "empty");
+
+function metricState(cur, dum) {
+  if (blank(cur.metrics)) return "empty";
+  const rowDummy = (cur.metrics || []).some((r) => (dum.metrics || []).some((d) => same(r, d)));
+  const partDummy = ["confusion", "roc"].some((k) => Object.entries(cur[k] || {}).some(([id, v]) => same(v, dum[k]?.[id])));
+  return rowDummy || partDummy ? "dummy" : "final";
+}
+const listState = (cur, dum) => (blank(cur) || cur.every((e) => blank(e.value ?? e)) ? "empty" : same(cur, dum) ? "dummy" : "final");
+
 export async function loadResults({ overrides = true } = {}) {
-  const base = await loadJSON("data/results.json");
+  const [base, dum] = await Promise.all([loadJSON("data/results.json"), loadJSON("data/dummy/results.json").catch(() => ({}))]);
   const cfg = Object.fromEntries((overrides ? (await fetchRemote()).config : []).map((c) => [c.key, c.value]));
+  const experiment = Array.isArray(cfg.experiment) ? cfg.experiment : base.experiment || [];
+  const references = Array.isArray(cfg.references) ? cfg.references : base.references || [];
+  const state = metricState(base, dum);
   return {
-    ...base,
-    experiment: Array.isArray(cfg.experiment) ? cfg.experiment : base.experiment,
-    references: Array.isArray(cfg.references) ? cfg.references : base.references,
+    ...base, experiment, references, state,
+    expState: listState(experiment, dum.experiment),
+    meta: { ...base.meta, dummy: state === "dummy" },
   };
 }
